@@ -5,6 +5,7 @@ import {
   type GameState,
   type Position,
   type RepetitionRule,
+  type Move,
   POSITION_COORDS,
   createInitialState,
   getValidMoves,
@@ -14,6 +15,9 @@ import {
   checkRepetition,
   forfeitGame,
   getRandomMove,
+  getMoveCountsPerPlayer,
+  formatMoveNotation,
+  getPlayerDangerLevel,
 } from "@/lib/game-logic";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
@@ -38,6 +42,9 @@ function GameBoard({
   const validMoves = state.selectedPiece
     ? getValidMoves(state.selectedPiece, state)
     : [];
+
+  const blueDanger = getPlayerDangerLevel(state, "blue");
+  const redDanger = getPlayerDangerLevel(state, "red");
 
   const connections: [Position, Position][] = [
     ["L1", "L2"],
@@ -88,6 +95,13 @@ function GameBoard({
         const isCurrentPlayerPiece = owner === state.currentPlayer;
         const isBlocked = blockedPosition === pos;
 
+        const currentPlayerDanger =
+          state.currentPlayer === "blue" ? blueDanger : redDanger;
+        const showDangerRing =
+          isCurrentPlayerPiece &&
+          currentPlayerDanger !== "safe" &&
+          state.status === "playing";
+
         return (
           <g
             key={pos}
@@ -112,6 +126,10 @@ function GameBoard({
               stroke={
                 isSelected
                   ? "#fbbf24"
+                  : showDangerRing
+                  ? currentPlayerDanger === "danger"
+                    ? "#ef4444"
+                    : "#f59e0b"
                   : isBlocked
                   ? "#ef4444"
                   : isValidMove
@@ -120,7 +138,17 @@ function GameBoard({
                   ? "#94a3b8"
                   : "transparent"
               }
-              strokeWidth={isSelected ? 4 : isBlocked ? 3 : isValidMove ? 3 : 2}
+              strokeWidth={
+                isSelected
+                  ? 4
+                  : showDangerRing
+                  ? 3
+                  : isBlocked
+                  ? 3
+                  : isValidMove
+                  ? 3
+                  : 2
+              }
               strokeDasharray={isValidMove && !isBlocked ? "4 2" : "none"}
             />
             {owner && (
@@ -135,6 +163,114 @@ function GameBoard({
         );
       })}
     </svg>
+  );
+}
+
+function MoveHistory({ moves }: { moves: Move[] }) {
+  const historyRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (historyRef.current) {
+      historyRef.current.scrollTop = historyRef.current.scrollHeight;
+    }
+  }, [moves.length]);
+
+  if (moves.length === 0) {
+    return (
+      <div className="w-full max-w-xs p-3 bg-muted/50 rounded-lg">
+        <h3 className="text-sm font-medium text-muted-foreground mb-2">
+          Move History
+        </h3>
+        <p className="text-xs text-muted-foreground/60 italic">No moves yet</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="w-full max-w-xs p-3 bg-muted/50 rounded-lg">
+      <h3 className="text-sm font-medium text-muted-foreground mb-2">
+        Move History
+      </h3>
+      <div
+        ref={historyRef}
+        className="max-h-32 overflow-y-auto text-xs space-y-1 scrollbar-thin"
+      >
+        {moves.map((move, idx) => (
+          <div
+            key={idx}
+            className={`flex items-center gap-2 px-2 py-1 rounded ${
+              move.player === "blue" ? "bg-blue-500/10" : "bg-red-500/10"
+            }`}
+          >
+            <div
+              className={`w-2 h-2 rounded-full ${
+                move.player === "blue" ? "bg-blue-500" : "bg-red-500"
+              }`}
+            />
+            <span className="font-mono">
+              {formatMoveNotation(move, idx + 1)}
+            </span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function MoveCounter({ moves }: { moves: Move[] }) {
+  const counts = getMoveCountsPerPlayer(moves);
+  const total = moves.length;
+
+  return (
+    <div className="flex items-center gap-4 p-3 bg-muted/50 rounded-lg">
+      <div className="flex items-center gap-2">
+        <div className="w-3 h-3 rounded-full bg-blue-500" />
+        <span className="text-sm font-mono">{counts.blue}</span>
+      </div>
+      <div className="text-xs text-muted-foreground">
+        Total: <span className="font-mono font-medium">{total}</span>
+      </div>
+      <div className="flex items-center gap-2">
+        <span className="text-sm font-mono">{counts.red}</span>
+        <div className="w-3 h-3 rounded-full bg-red-500" />
+      </div>
+    </div>
+  );
+}
+
+function DangerIndicator({ state }: { state: GameState }) {
+  const blueDanger = getPlayerDangerLevel(state, "blue");
+  const redDanger = getPlayerDangerLevel(state, "red");
+
+  if (blueDanger === "safe" && redDanger === "safe") return null;
+
+  return (
+    <div className="flex items-center gap-3">
+      {blueDanger !== "safe" && (
+        <div
+          className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium ${
+            blueDanger === "danger"
+              ? "bg-red-500/20 text-red-500"
+              : "bg-amber-500/20 text-amber-500"
+          }`}
+        >
+          <div className="w-2 h-2 rounded-full bg-blue-500" />
+          {blueDanger === "danger" ? "No moves!" : "Low moves"}
+        </div>
+      )}
+      {redDanger !== "safe" && (
+        <div
+          className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium ${
+            redDanger === "danger"
+              ? "bg-red-500/20 text-red-500"
+              : "bg-amber-500/20 text-amber-500"
+          }`}
+        >
+          <div className="w-2 h-2 rounded-full bg-red-500" />
+          {redDanger === "danger" ? "No moves!" : "Low moves"}
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -444,7 +580,7 @@ function GameComponent() {
   const isPlaying = state.status === "playing" && state.moveHistory.length > 0;
 
   return (
-    <div className="min-h-screen bg-background p-4 flex flex-col items-center gap-6">
+    <div className="min-h-screen bg-background p-4 flex flex-col items-center gap-4">
       <h1 className="text-2xl font-bold text-foreground">Board Game</h1>
 
       <div className="flex items-center gap-4">
@@ -485,6 +621,10 @@ function GameComponent() {
         </div>
       </div>
 
+      <MoveCounter moves={state.moveHistory} />
+
+      <DangerIndicator state={state} />
+
       {isGameOver && (
         <div
           className={`px-6 py-3 rounded-lg text-lg font-bold ${
@@ -514,11 +654,14 @@ function GameComponent() {
 
       <RuleCheckboxes enabledRules={enabledRules} onToggle={toggleRule} />
 
-      <GameBoard
-        state={state}
-        onPositionClick={handlePositionClick}
-        blockedPosition={blockedPosition}
-      />
+      <div className="flex flex-col lg:flex-row items-start gap-4 w-full max-w-4xl justify-center">
+        <GameBoard
+          state={state}
+          onPositionClick={handlePositionClick}
+          blockedPosition={blockedPosition}
+        />
+        <MoveHistory moves={state.moveHistory} />
+      </div>
 
       <div className="text-sm text-muted-foreground text-center max-w-md">
         {state.status === "playing" ? (

@@ -266,3 +266,21 @@ export function getRandomMove(state: GameState): AvailableMove | null {
   const randomIndex = Math.floor(Math.random() * moves.length)
   return moves[randomIndex]
 }
+
+export function getMoveCountsPerPlayer(moveHistory: Move[]): { blue: number; red: number } {
+  return {
+    blue: moveHistory.filter(m => m.player === 'blue').length,
+    red: moveHistory.filter(m => m.player === 'red').length,
+  }
+}
+
+export function formatMoveNotation(move: Move, moveNumber: number): string {
+  return `${moveNumber}. ${move.from}→${move.to}`
+}
+
+export function getPlayerDangerLevel(state: GameState, player: Player): 'safe' | 'warning' | 'danger' {
+  const availableMoves = getAllValidMovesForPlayer(state, player)
+  if (availableMoves.length === 0) return 'danger'
+  if (availableMoves.length <= 2) return 'warning'
+  return 'safe'
+}
