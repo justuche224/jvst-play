@@ -9,17 +9,11 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as LoginRouteImport } from './routes/login'
 import { Route as GameAiRouteImport } from './routes/game-ai'
 import { Route as GameRouteImport } from './routes/game'
 import { Route as DashboardRouteImport } from './routes/dashboard'
 import { Route as IndexRouteImport } from './routes/index'
 
-const LoginRoute = LoginRouteImport.update({
-  id: '/login',
-  path: '/login',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const GameAiRoute = GameAiRouteImport.update({
   id: '/game-ai',
   path: '/game-ai',
@@ -46,14 +40,12 @@ export interface FileRoutesByFullPath {
   '/dashboard': typeof DashboardRoute
   '/game': typeof GameRoute
   '/game-ai': typeof GameAiRoute
-  '/login': typeof LoginRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/dashboard': typeof DashboardRoute
   '/game': typeof GameRoute
   '/game-ai': typeof GameAiRoute
-  '/login': typeof LoginRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -61,14 +53,13 @@ export interface FileRoutesById {
   '/dashboard': typeof DashboardRoute
   '/game': typeof GameRoute
   '/game-ai': typeof GameAiRoute
-  '/login': typeof LoginRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/dashboard' | '/game' | '/game-ai' | '/login'
+  fullPaths: '/' | '/dashboard' | '/game' | '/game-ai'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/dashboard' | '/game' | '/game-ai' | '/login'
-  id: '__root__' | '/' | '/dashboard' | '/game' | '/game-ai' | '/login'
+  to: '/' | '/dashboard' | '/game' | '/game-ai'
+  id: '__root__' | '/' | '/dashboard' | '/game' | '/game-ai'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -76,18 +67,10 @@ export interface RootRouteChildren {
   DashboardRoute: typeof DashboardRoute
   GameRoute: typeof GameRoute
   GameAiRoute: typeof GameAiRoute
-  LoginRoute: typeof LoginRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/login': {
-      id: '/login'
-      path: '/login'
-      fullPath: '/login'
-      preLoaderRoute: typeof LoginRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/game-ai': {
       id: '/game-ai'
       path: '/game-ai'
@@ -124,7 +107,6 @@ const rootRouteChildren: RootRouteChildren = {
   DashboardRoute: DashboardRoute,
   GameRoute: GameRoute,
   GameAiRoute: GameAiRoute,
-  LoginRoute: LoginRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
