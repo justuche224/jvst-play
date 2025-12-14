@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { toast } from "sonner";
 import {
   type GameState,
@@ -10,8 +10,10 @@ import {
   getValidMoves,
   getPieceOwner,
   makeMoveWithWarning,
+  makeMove,
   checkRepetition,
   forfeitGame,
+  getRandomMove,
 } from "@/lib/game-logic";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
@@ -22,6 +24,7 @@ export const Route = createFileRoute("/game")({
 
 const CIRCLE_CENTER = { x: 250, y: 150 };
 const CIRCLE_RADIUS = 90;
+const TIME_OPTIONS = [5, 10, 15, 30] as const;
 
 function GameBoard({
   state,
@@ -181,12 +184,164 @@ function RuleCheckboxes({
   );
 }
 
+function BlitzControls({
+  enabled,
+  onToggle,
+  timeLimit,
+  onTimeChange,
+  timeLeft,
+  isPlaying,
+}: {
+  enabled: boolean;
+  onToggle: () => void;
+  timeLimit: number;
+  onTimeChange: (time: number) => void;
+  timeLeft: number;
+  isPlaying: boolean;
+}) {
+  const percentage = (timeLeft / timeLimit) * 100;
+  const isLow = timeLeft <= 3;
+
+  return (
+    <div className="flex flex-col items-center gap-3 p-3 bg-muted/50 rounded-lg w-full max-w-md">
+      <div className="flex items-center gap-4 w-full justify-center">
+        <div className="flex items-center gap-2">
+          <Checkbox
+            id="blitz"
+            checked={enabled}
+            onCheckedChange={onToggle}
+            disabled={isPlaying}
+          />
+          <Label
+            htmlFor="blitz"
+            className={`text-sm cursor-pointer font-medium ${
+              enabled ? "text-amber-500" : ""
+            }`}
+          >
+            Blitz Mode
+          </Label>
+        </div>
+
+        {enabled && (
+          <div className="flex items-center gap-2">
+            {TIME_OPTIONS.map((time) => (
+              <button
+                key={time}
+                onClick={() => onTimeChange(time)}
+                disabled={isPlaying}
+                className={`px-2 py-1 text-xs rounded transition-colors ${
+                  timeLimit === time
+                    ? "bg-amber-500 text-white"
+                    : "bg-muted hover:bg-muted-foreground/20 text-muted-foreground"
+                } ${isPlaying ? "opacity-50 cursor-not-allowed" : ""}`}
+              >
+                {time}s
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {enabled && isPlaying && (
+        <div className="w-full">
+          <div className="flex justify-between text-xs mb-1">
+            <span
+              className={
+                isLow ? "text-red-500 font-bold" : "text-muted-foreground"
+              }
+            >
+              Time Left
+            </span>
+            <span
+              className={`font-mono ${
+                isLow ? "text-red-500 font-bold animate-pulse" : ""
+              }`}
+            >
+              {timeLeft}s
+            </span>
+          </div>
+          <div className="w-full h-2 bg-muted rounded-full overflow-hidden">
+            <div
+              className={`h-full transition-all duration-200 ${
+                isLow
+                  ? "bg-red-500"
+                  : percentage > 50
+                  ? "bg-green-500"
+                  : "bg-amber-500"
+              }`}
+              style={{ width: `${percentage}%` }}
+            />
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function GameComponent() {
   const [state, setState] = useState<GameState>(createInitialState);
   const [enabledRules, setEnabledRules] = useState<RepetitionRule[]>([
     "warning",
   ]);
   const [blockedPosition, setBlockedPosition] = useState<Position | null>(null);
+  const [blitzEnabled, setBlitzEnabled] = useState(false);
+  const [blitzTimeLimit, setBlitzTimeLimit] = useState(10);
+  const [timeLeft, setTimeLeft] = useState(10);
+  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const lastPlayerRef = useRef(state.currentPlayer);
+
+  const executeRandomMove = useCallback(() => {
+    const randomMove = getRandomMove(state);
+    if (randomMove) {
+      toast.info(
+        `Time's up! Auto-moved ${
+          state.currentPlayer === "blue" ? "Blue" : "Red"
+        }'s piece.`
+      );
+      setState(makeMove(randomMove.from, randomMove.to, state));
+    }
+  }, [state]);
+
+  useEffect(() => {
+    if (lastPlayerRef.current !== state.currentPlayer) {
+      lastPlayerRef.current = state.currentPlayer;
+      if (blitzEnabled && state.status === "playing") {
+        setTimeLeft(blitzTimeLimit);
+      }
+    }
+  }, [state.currentPlayer, state.status, blitzEnabled, blitzTimeLimit]);
+
+  useEffect(() => {
+    if (timerRef.current) {
+      clearInterval(timerRef.current);
+      timerRef.current = null;
+    }
+
+    if (!blitzEnabled || state.status !== "playing") {
+      return;
+    }
+
+    timerRef.current = setInterval(() => {
+      setTimeLeft((prev) => {
+        if (prev <= 1) {
+          if (timerRef.current) {
+            clearInterval(timerRef.current);
+            timerRef.current = null;
+          }
+          setTimeout(executeRandomMove, 0);
+          return blitzTimeLimit;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+
+    return () => {
+      if (timerRef.current) {
+        clearInterval(timerRef.current);
+        timerRef.current = null;
+      }
+    };
+  }, [blitzEnabled, state.status, blitzTimeLimit, executeRandomMove]);
 
   function toggleRule(rule: RepetitionRule) {
     setEnabledRules((prev) =>
@@ -261,11 +416,32 @@ function GameComponent() {
   function handleReset() {
     setState(createInitialState());
     setBlockedPosition(null);
+    setTimeLeft(blitzTimeLimit);
+    lastPlayerRef.current = "blue";
+  }
+
+  function handleBlitzToggle() {
+    if (state.status === "playing" && state.moveHistory.length > 0) {
+      toast.error("Cannot change blitz mode during an active game");
+      return;
+    }
+    setBlitzEnabled((prev) => !prev);
+    setTimeLeft(blitzTimeLimit);
+  }
+
+  function handleTimeChange(time: number) {
+    if (state.status === "playing" && state.moveHistory.length > 0) {
+      toast.error("Cannot change time limit during an active game");
+      return;
+    }
+    setBlitzTimeLimit(time);
+    setTimeLeft(time);
   }
 
   const isGameOver = state.status !== "playing";
   const isForfeit =
     state.status === "blue_forfeit" || state.status === "red_forfeit";
+  const isPlaying = state.status === "playing" && state.moveHistory.length > 0;
 
   return (
     <div className="min-h-screen bg-background p-4 flex flex-col items-center gap-6">
@@ -326,6 +502,15 @@ function GameComponent() {
             : "Blue Wins! (Red forfeited)"}
         </div>
       )}
+
+      <BlitzControls
+        enabled={blitzEnabled}
+        onToggle={handleBlitzToggle}
+        timeLimit={blitzTimeLimit}
+        onTimeChange={handleTimeChange}
+        timeLeft={timeLeft}
+        isPlaying={isPlaying}
+      />
 
       <RuleCheckboxes enabledRules={enabledRules} onToggle={toggleRule} />
 

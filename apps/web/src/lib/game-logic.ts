@@ -240,3 +240,29 @@ export function forfeitGame(state: GameState, player: Player): GameState {
     selectedPiece: null,
   }
 }
+
+export interface AvailableMove {
+  from: Position
+  to: Position
+}
+
+export function getAllValidMovesForPlayer(state: GameState, player: Player): AvailableMove[] {
+  const pieces = player === 'blue' ? state.bluePieces : state.redPieces
+  const moves: AvailableMove[] = []
+  
+  for (const piece of pieces) {
+    const validDestinations = getValidMoves(piece, state)
+    for (const to of validDestinations) {
+      moves.push({ from: piece, to })
+    }
+  }
+  
+  return moves
+}
+
+export function getRandomMove(state: GameState): AvailableMove | null {
+  const moves = getAllValidMovesForPlayer(state, state.currentPlayer)
+  if (moves.length === 0) return null
+  const randomIndex = Math.floor(Math.random() * moves.length)
+  return moves[randomIndex]
+}
