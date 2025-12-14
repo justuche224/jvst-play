@@ -9,11 +9,30 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as ProfileRouteImport } from './routes/profile'
+import { Route as LobbyRouteImport } from './routes/lobby'
 import { Route as GameAiRouteImport } from './routes/game-ai'
 import { Route as GameRouteImport } from './routes/game'
 import { Route as DashboardRouteImport } from './routes/dashboard'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as GamesIndexRouteImport } from './routes/games/index'
+import { Route as RoomCodeRouteImport } from './routes/room/$code'
+import { Route as GamesCrosswayRouteImport } from './routes/games/crossway'
+import { Route as PlayCrosswaySoloRouteImport } from './routes/play/crossway/solo'
+import { Route as PlayCrosswayLocalRouteImport } from './routes/play/crossway/local'
+import { Route as PlayCrosswayOnlineIndexRouteImport } from './routes/play/crossway/online/index'
+import { Route as PlayCrosswayOnlineRoomIdRouteImport } from './routes/play/crossway/online/$roomId'
 
+const ProfileRoute = ProfileRouteImport.update({
+  id: '/profile',
+  path: '/profile',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LobbyRoute = LobbyRouteImport.update({
+  id: '/lobby',
+  path: '/lobby',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const GameAiRoute = GameAiRouteImport.update({
   id: '/game-ai',
   path: '/game-ai',
@@ -34,18 +53,72 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const GamesIndexRoute = GamesIndexRouteImport.update({
+  id: '/games/',
+  path: '/games/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RoomCodeRoute = RoomCodeRouteImport.update({
+  id: '/room/$code',
+  path: '/room/$code',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const GamesCrosswayRoute = GamesCrosswayRouteImport.update({
+  id: '/games/crossway',
+  path: '/games/crossway',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PlayCrosswaySoloRoute = PlayCrosswaySoloRouteImport.update({
+  id: '/play/crossway/solo',
+  path: '/play/crossway/solo',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PlayCrosswayLocalRoute = PlayCrosswayLocalRouteImport.update({
+  id: '/play/crossway/local',
+  path: '/play/crossway/local',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PlayCrosswayOnlineIndexRoute = PlayCrosswayOnlineIndexRouteImport.update({
+  id: '/play/crossway/online/',
+  path: '/play/crossway/online/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PlayCrosswayOnlineRoomIdRoute =
+  PlayCrosswayOnlineRoomIdRouteImport.update({
+    id: '/play/crossway/online/$roomId',
+    path: '/play/crossway/online/$roomId',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/dashboard': typeof DashboardRoute
   '/game': typeof GameRoute
   '/game-ai': typeof GameAiRoute
+  '/lobby': typeof LobbyRoute
+  '/profile': typeof ProfileRoute
+  '/games/crossway': typeof GamesCrosswayRoute
+  '/room/$code': typeof RoomCodeRoute
+  '/games': typeof GamesIndexRoute
+  '/play/crossway/local': typeof PlayCrosswayLocalRoute
+  '/play/crossway/solo': typeof PlayCrosswaySoloRoute
+  '/play/crossway/online/$roomId': typeof PlayCrosswayOnlineRoomIdRoute
+  '/play/crossway/online': typeof PlayCrosswayOnlineIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/dashboard': typeof DashboardRoute
   '/game': typeof GameRoute
   '/game-ai': typeof GameAiRoute
+  '/lobby': typeof LobbyRoute
+  '/profile': typeof ProfileRoute
+  '/games/crossway': typeof GamesCrosswayRoute
+  '/room/$code': typeof RoomCodeRoute
+  '/games': typeof GamesIndexRoute
+  '/play/crossway/local': typeof PlayCrosswayLocalRoute
+  '/play/crossway/solo': typeof PlayCrosswaySoloRoute
+  '/play/crossway/online/$roomId': typeof PlayCrosswayOnlineRoomIdRoute
+  '/play/crossway/online': typeof PlayCrosswayOnlineIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -53,13 +126,62 @@ export interface FileRoutesById {
   '/dashboard': typeof DashboardRoute
   '/game': typeof GameRoute
   '/game-ai': typeof GameAiRoute
+  '/lobby': typeof LobbyRoute
+  '/profile': typeof ProfileRoute
+  '/games/crossway': typeof GamesCrosswayRoute
+  '/room/$code': typeof RoomCodeRoute
+  '/games/': typeof GamesIndexRoute
+  '/play/crossway/local': typeof PlayCrosswayLocalRoute
+  '/play/crossway/solo': typeof PlayCrosswaySoloRoute
+  '/play/crossway/online/$roomId': typeof PlayCrosswayOnlineRoomIdRoute
+  '/play/crossway/online/': typeof PlayCrosswayOnlineIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/dashboard' | '/game' | '/game-ai'
+  fullPaths:
+    | '/'
+    | '/dashboard'
+    | '/game'
+    | '/game-ai'
+    | '/lobby'
+    | '/profile'
+    | '/games/crossway'
+    | '/room/$code'
+    | '/games'
+    | '/play/crossway/local'
+    | '/play/crossway/solo'
+    | '/play/crossway/online/$roomId'
+    | '/play/crossway/online'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/dashboard' | '/game' | '/game-ai'
-  id: '__root__' | '/' | '/dashboard' | '/game' | '/game-ai'
+  to:
+    | '/'
+    | '/dashboard'
+    | '/game'
+    | '/game-ai'
+    | '/lobby'
+    | '/profile'
+    | '/games/crossway'
+    | '/room/$code'
+    | '/games'
+    | '/play/crossway/local'
+    | '/play/crossway/solo'
+    | '/play/crossway/online/$roomId'
+    | '/play/crossway/online'
+  id:
+    | '__root__'
+    | '/'
+    | '/dashboard'
+    | '/game'
+    | '/game-ai'
+    | '/lobby'
+    | '/profile'
+    | '/games/crossway'
+    | '/room/$code'
+    | '/games/'
+    | '/play/crossway/local'
+    | '/play/crossway/solo'
+    | '/play/crossway/online/$roomId'
+    | '/play/crossway/online/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -67,10 +189,33 @@ export interface RootRouteChildren {
   DashboardRoute: typeof DashboardRoute
   GameRoute: typeof GameRoute
   GameAiRoute: typeof GameAiRoute
+  LobbyRoute: typeof LobbyRoute
+  ProfileRoute: typeof ProfileRoute
+  GamesCrosswayRoute: typeof GamesCrosswayRoute
+  RoomCodeRoute: typeof RoomCodeRoute
+  GamesIndexRoute: typeof GamesIndexRoute
+  PlayCrosswayLocalRoute: typeof PlayCrosswayLocalRoute
+  PlayCrosswaySoloRoute: typeof PlayCrosswaySoloRoute
+  PlayCrosswayOnlineRoomIdRoute: typeof PlayCrosswayOnlineRoomIdRoute
+  PlayCrosswayOnlineIndexRoute: typeof PlayCrosswayOnlineIndexRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/profile': {
+      id: '/profile'
+      path: '/profile'
+      fullPath: '/profile'
+      preLoaderRoute: typeof ProfileRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/lobby': {
+      id: '/lobby'
+      path: '/lobby'
+      fullPath: '/lobby'
+      preLoaderRoute: typeof LobbyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/game-ai': {
       id: '/game-ai'
       path: '/game-ai'
@@ -99,6 +244,55 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/games/': {
+      id: '/games/'
+      path: '/games'
+      fullPath: '/games'
+      preLoaderRoute: typeof GamesIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/room/$code': {
+      id: '/room/$code'
+      path: '/room/$code'
+      fullPath: '/room/$code'
+      preLoaderRoute: typeof RoomCodeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/games/crossway': {
+      id: '/games/crossway'
+      path: '/games/crossway'
+      fullPath: '/games/crossway'
+      preLoaderRoute: typeof GamesCrosswayRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/play/crossway/solo': {
+      id: '/play/crossway/solo'
+      path: '/play/crossway/solo'
+      fullPath: '/play/crossway/solo'
+      preLoaderRoute: typeof PlayCrosswaySoloRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/play/crossway/local': {
+      id: '/play/crossway/local'
+      path: '/play/crossway/local'
+      fullPath: '/play/crossway/local'
+      preLoaderRoute: typeof PlayCrosswayLocalRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/play/crossway/online/': {
+      id: '/play/crossway/online/'
+      path: '/play/crossway/online'
+      fullPath: '/play/crossway/online'
+      preLoaderRoute: typeof PlayCrosswayOnlineIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/play/crossway/online/$roomId': {
+      id: '/play/crossway/online/$roomId'
+      path: '/play/crossway/online/$roomId'
+      fullPath: '/play/crossway/online/$roomId'
+      preLoaderRoute: typeof PlayCrosswayOnlineRoomIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -107,6 +301,15 @@ const rootRouteChildren: RootRouteChildren = {
   DashboardRoute: DashboardRoute,
   GameRoute: GameRoute,
   GameAiRoute: GameAiRoute,
+  LobbyRoute: LobbyRoute,
+  ProfileRoute: ProfileRoute,
+  GamesCrosswayRoute: GamesCrosswayRoute,
+  RoomCodeRoute: RoomCodeRoute,
+  GamesIndexRoute: GamesIndexRoute,
+  PlayCrosswayLocalRoute: PlayCrosswayLocalRoute,
+  PlayCrosswaySoloRoute: PlayCrosswaySoloRoute,
+  PlayCrosswayOnlineRoomIdRoute: PlayCrosswayOnlineRoomIdRoute,
+  PlayCrosswayOnlineIndexRoute: PlayCrosswayOnlineIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
