@@ -52,8 +52,23 @@ export function evaluateBoard(state: GameState, forPlayer: Player): number {
 export function dumbAI(state: GameState): AvailableMove | null {
   const moves = getAllValidMovesForPlayer(state, state.currentPlayer)
   if (moves.length === 0) return null
-  const randomIndex = Math.floor(Math.random() * moves.length)
-  return moves[randomIndex]
+
+  const aiMoves = state.moveHistory.filter(m => m.player === state.currentPlayer)
+  const lastAIMove = aiMoves.length > 0 ? aiMoves[aiMoves.length - 1] : null
+
+  let filteredMoves = moves
+  if (lastAIMove) {
+    filteredMoves = moves.filter(
+      move => !(move.from === lastAIMove.to && move.to === lastAIMove.from)
+    )
+  }
+
+  if (filteredMoves.length === 0) {
+    filteredMoves = moves
+  }
+
+  const randomIndex = Math.floor(Math.random() * filteredMoves.length)
+  return filteredMoves[randomIndex]
 }
 
 function minimax(
