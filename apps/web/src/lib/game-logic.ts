@@ -5,7 +5,15 @@ export type Position =
 
 export type Player = 'blue' | 'red'
 
-export type GameStatus = 'playing' | 'blue_wins' | 'red_wins'
+export type GameStatus = 'playing' | 'blue_wins' | 'red_wins' | 'blue_forfeit' | 'red_forfeit'
+
+export type RepetitionRule = 'warning' | 'forfeit' | 'block'
+
+export interface Move {
+  from: Position
+  to: Position
+  player: Player
+}
 
 export interface GameState {
   currentPlayer: Player
@@ -13,6 +21,9 @@ export interface GameState {
   redPieces: Position[]
   selectedPiece: Position | null
   status: GameStatus
+  moveHistory: Move[]
+  boardStateHistory: string[]
+  repetitionWarnings: { blue: number; red: number }
 }
 
 export const BLUE_HOME: Position[] = ['L1', 'L2', 'L3']
@@ -46,14 +57,25 @@ export const POSITION_COORDS: Record<Position, { x: number; y: number }> = {
   CB: { x: 250, y: 240 },
 }
 
+export function serializeBoardState(state: GameState): string {
+  const blue = [...state.bluePieces].sort().join(',')
+  const red = [...state.redPieces].sort().join(',')
+  return `${state.currentPlayer}:${blue}|${red}`
+}
+
 export function createInitialState(): GameState {
-  return {
+  const state: GameState = {
     currentPlayer: 'blue',
     bluePieces: ['L1', 'L2', 'L3'],
     redPieces: ['R1', 'R2', 'R3'],
     selectedPiece: null,
     status: 'playing',
+    moveHistory: [],
+    boardStateHistory: [],
+    repetitionWarnings: { blue: 0, red: 0 },
   }
+  state.boardStateHistory.push(serializeBoardState(state))
+  return state
 }
 
 export function getAllPiecePositions(state: GameState): Position[] {
@@ -89,6 +111,71 @@ export function canPlayerMove(player: Player, state: GameState): boolean {
   return pieces.some(pos => getValidMoves(pos, state).length > 0)
 }
 
+export function detectPieceBounce(moveHistory: Move[], player: Player): boolean {
+  const playerMoves = moveHistory.filter(m => m.player === player)
+  if (playerMoves.length < 2) return false
+  
+  const lastTwo = playerMoves.slice(-2)
+  return lastTwo[0].from === lastTwo[1].to && lastTwo[0].to === lastTwo[1].from
+}
+
+export function detectBoardRepetition(boardStateHistory: string[]): number {
+  if (boardStateHistory.length === 0) return 0
+  const currentState = boardStateHistory[boardStateHistory.length - 1]
+  return boardStateHistory.filter(s => s === currentState).length
+}
+
+export interface RepetitionCheckResult {
+  isPieceBounce: boolean
+  boardRepetitionCount: number
+  shouldWarn: boolean
+  shouldBlock: boolean
+  shouldForfeit: boolean
+}
+
+export function checkRepetition(
+  from: Position,
+  to: Position,
+  state: GameState,
+  enabledRules: RepetitionRule[]
+): RepetitionCheckResult {
+  const simulatedMove: Move = { from, to, player: state.currentPlayer }
+  const simulatedHistory = [...state.moveHistory, simulatedMove]
+  
+  const owner = getPieceOwner(from, state)
+  const newBluePieces = owner === 'blue'
+    ? state.bluePieces.map(p => p === from ? to : p)
+    : state.bluePieces
+  const newRedPieces = owner === 'red'
+    ? state.redPieces.map(p => p === from ? to : p)
+    : state.redPieces
+  
+  const nextPlayer = state.currentPlayer === 'blue' ? 'red' : 'blue'
+  const simulatedState: GameState = {
+    ...state,
+    currentPlayer: nextPlayer,
+    bluePieces: newBluePieces,
+    redPieces: newRedPieces,
+  }
+  
+  const simulatedBoardState = serializeBoardState(simulatedState)
+  const simulatedBoardHistory = [...state.boardStateHistory, simulatedBoardState]
+  
+  const isPieceBounce = detectPieceBounce(simulatedHistory, state.currentPlayer)
+  const boardRepetitionCount = detectBoardRepetition(simulatedBoardHistory)
+  
+  const hasRepetition = isPieceBounce || boardRepetitionCount >= 3
+  const warningCount = state.repetitionWarnings[state.currentPlayer]
+  
+  return {
+    isPieceBounce,
+    boardRepetitionCount,
+    shouldWarn: hasRepetition && enabledRules.includes('warning'),
+    shouldBlock: hasRepetition && enabledRules.includes('block'),
+    shouldForfeit: hasRepetition && enabledRules.includes('forfeit') && warningCount >= 2,
+  }
+}
+
 export function makeMove(from: Position, to: Position, state: GameState): GameState {
   const owner = getPieceOwner(from, state)
   if (!owner || owner !== state.currentPlayer) return state
@@ -106,16 +193,50 @@ export function makeMove(from: Position, to: Position, state: GameState): GameSt
   
   const nextPlayer = state.currentPlayer === 'blue' ? 'red' : 'blue'
   
+  const newMove: Move = { from, to, player: state.currentPlayer }
+  const newMoveHistory = [...state.moveHistory, newMove]
+  
   const newState: GameState = {
     currentPlayer: nextPlayer,
     bluePieces: newBluePieces,
     redPieces: newRedPieces,
     selectedPiece: null,
     status: 'playing',
+    moveHistory: newMoveHistory,
+    boardStateHistory: [...state.boardStateHistory],
+    repetitionWarnings: { ...state.repetitionWarnings },
   }
   
+  newState.boardStateHistory.push(serializeBoardState(newState))
   newState.status = checkWinCondition(newState)
   
   return newState
 }
 
+export function makeMoveWithWarning(
+  from: Position,
+  to: Position,
+  state: GameState,
+  incrementWarning: boolean
+): GameState {
+  const newState = makeMove(from, to, state)
+  if (newState === state) return state
+  
+  if (incrementWarning) {
+    const player = state.currentPlayer
+    newState.repetitionWarnings = {
+      ...newState.repetitionWarnings,
+      [player]: state.repetitionWarnings[player] + 1,
+    }
+  }
+  
+  return newState
+}
+
+export function forfeitGame(state: GameState, player: Player): GameState {
+  return {
+    ...state,
+    status: player === 'blue' ? 'blue_forfeit' : 'red_forfeit',
+    selectedPiece: null,
+  }
+}
