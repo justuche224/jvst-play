@@ -43,7 +43,7 @@ export function RegisterForm({
         {
           onSuccess: () => {
             navigate({
-              to: "/dashboard",
+              to: "/lobby",
             });
             toast.success("Sign up successful");
           },
@@ -65,7 +65,7 @@ export function RegisterForm({
   const handleGoogleSignIn = async () => {
     await authClient.signIn.social({
       provider: "google",
-      callbackURL: "/dashboard",
+      callbackURL: "/lobby",
     });
   };
 
