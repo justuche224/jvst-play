@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as LoginRouteImport } from './routes/login'
+import { Route as GameAiRouteImport } from './routes/game-ai'
 import { Route as GameRouteImport } from './routes/game'
 import { Route as DashboardRouteImport } from './routes/dashboard'
 import { Route as IndexRouteImport } from './routes/index'
@@ -17,6 +18,11 @@ import { Route as IndexRouteImport } from './routes/index'
 const LoginRoute = LoginRouteImport.update({
   id: '/login',
   path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const GameAiRoute = GameAiRouteImport.update({
+  id: '/game-ai',
+  path: '/game-ai',
   getParentRoute: () => rootRouteImport,
 } as any)
 const GameRoute = GameRouteImport.update({
@@ -39,12 +45,14 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/dashboard': typeof DashboardRoute
   '/game': typeof GameRoute
+  '/game-ai': typeof GameAiRoute
   '/login': typeof LoginRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/dashboard': typeof DashboardRoute
   '/game': typeof GameRoute
+  '/game-ai': typeof GameAiRoute
   '/login': typeof LoginRoute
 }
 export interface FileRoutesById {
@@ -52,20 +60,22 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/dashboard': typeof DashboardRoute
   '/game': typeof GameRoute
+  '/game-ai': typeof GameAiRoute
   '/login': typeof LoginRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/dashboard' | '/game' | '/login'
+  fullPaths: '/' | '/dashboard' | '/game' | '/game-ai' | '/login'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/dashboard' | '/game' | '/login'
-  id: '__root__' | '/' | '/dashboard' | '/game' | '/login'
+  to: '/' | '/dashboard' | '/game' | '/game-ai' | '/login'
+  id: '__root__' | '/' | '/dashboard' | '/game' | '/game-ai' | '/login'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   DashboardRoute: typeof DashboardRoute
   GameRoute: typeof GameRoute
+  GameAiRoute: typeof GameAiRoute
   LoginRoute: typeof LoginRoute
 }
 
@@ -76,6 +86,13 @@ declare module '@tanstack/react-router' {
       path: '/login'
       fullPath: '/login'
       preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/game-ai': {
+      id: '/game-ai'
+      path: '/game-ai'
+      fullPath: '/game-ai'
+      preLoaderRoute: typeof GameAiRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/game': {
@@ -106,6 +123,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   DashboardRoute: DashboardRoute,
   GameRoute: GameRoute,
+  GameAiRoute: GameAiRoute,
   LoginRoute: LoginRoute,
 }
 export const routeTree = rootRouteImport
